@@ -1,0 +1,159 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <iomanip>
+
+using namespace std;
+
+struct Student {
+    string lastName;
+    string firstName;
+    string middleName;
+    int birthYear;
+    vector<int> grades;
+    int sumGrades;
+};
+
+// Функция для чтения данных из файла
+vector<Student> readStudentsFromFile(const string& filename, string& groupNumber) {
+    vector<Student> students;
+    ifstream inputFile(filename);
+    
+    if (!inputFile.is_open()) {
+        cerr << "Ошибка открытия файла " << filename << endl;
+        return students;
+    }
+    
+    // Читаем номер группы
+    getline(inputFile, groupNumber);
+    
+    string line;
+    while (getline(inputFile, line)) {
+        if (line.empty()) continue;
+        
+        istringstream iss(line);
+        Student student;
+        
+        // Читаем ФИО и год рождения
+        iss >> student.lastName >> student.firstName 
+            >> student.middleName >> student.birthYear;
+        
+        // Читаем оценки по пяти предметам
+        student.grades.resize(5);
+        student.sumGrades = 0;
+        for (int i = 0; i < 5; i++) {
+            iss >> student.grades[i];
+            student.sumGrades += student.grades[i];
+        }
+        
+        students.push_back(student);
+    }
+    
+    inputFile.close();
+    return students;
+}
+
+// Метод пузырька для сортировки по убыванию суммы оценок
+void bubbleSort(vector<Student>& students) {
+    int n = students.size();
+    
+    for (int i = 0; i < n - 1; i++) {
+        // Флаг для оптимизации: если обменов не было, массив отсортирован
+        bool swapped = false;
+        
+        for (int j = 0; j < n - i - 1; j++) {
+            // Сортировка по убыванию суммы оценок
+            if (students[j].sumGrades < students[j + 1].sumGrades) {
+                swap(students[j], students[j + 1]);
+                swapped = true;
+            }
+        }
+        
+        // Если обменов не было — массив уже отсортирован
+        if (!swapped) break;
+    }
+}
+
+// Функция для записи данных в файл
+void writeStudentsToFile(const string& filename, 
+                         const vector<Student>& students, 
+                         const string& groupNumber) {
+    ofstream outputFile(filename);
+    
+    if (!outputFile.is_open()) {
+        cerr << "Ошибка создания файла " << filename << endl;
+        return;
+    }
+    
+    // Записываем номер группы
+    outputFile << "Группа: " << groupNumber << endl;
+    outputFile << string(80, '-') << endl;
+    
+    // Записываем данные студентов
+    for (const auto& student : students) {
+        outputFile << student.lastName << " " 
+                   << student.firstName << " " 
+                   << student.middleName << " " 
+                   << student.birthYear << " | Оценки: ";
+        
+        for (int grade : student.grades) {
+            outputFile << grade << " ";
+        }
+        
+        outputFile << "| Сумма оценок: " << student.sumGrades << endl;
+    }
+    
+    outputFile.close();
+}
+
+// Функция для вывода данных на экран
+void printStudents(const vector<Student>& students, const string& groupNumber) {
+    cout << "Группа: " << groupNumber << endl;
+    cout << string(80, '-') << endl;
+    
+    for (const auto& student : students) {
+        cout << left << setw(15) << student.lastName 
+             << setw(12) << student.firstName 
+             << setw(15) << student.middleName 
+             << setw(8) << student.birthYear << " | Оценки: ";
+        
+        for (int grade : student.grades) {
+            cout << grade << " ";
+        }
+        
+        cout << "| Сумма: " << student.sumGrades << endl;
+    }
+    cout << string(80, '-') << endl;
+}
+
+int main() {
+    setlocale(LC_ALL, "Russian");
+    
+    string groupNumber;
+    
+    // Читаем данные из файла input.txt
+    vector<Student> students = readStudentsFromFile("input.txt", groupNumber);
+    
+    if (students.empty()) {
+        cerr << "Нет данных для обработки!" << endl;
+        return 1;
+    }
+    
+    cout << "Исходные данные:" << endl;
+    printStudents(students, groupNumber);
+    
+    // Сортируем методом пузырька по убыванию суммы оценок
+    bubbleSort(students);
+    
+    cout << "\nПосле сортировки методом пузырька "
+            "(по убыванию суммы оценок):" << endl;
+    printStudents(students, groupNumber);
+    
+    // Записываем результат в output.txt
+    writeStudentsToFile("output.txt", students, groupNumber);
+    cout << "\nДанные записаны в файл output.txt" << endl;
+    
+    return 0;
+}
